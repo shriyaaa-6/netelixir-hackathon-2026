@@ -27,11 +27,16 @@ class CatBoostModel:
     def __init__(
         self,
         *,
-        iterations: int = 500,
-        learning_rate: float = 0.05,
+        iterations: int = 2000,
+        learning_rate: float = 0.03,
         depth: int = 6,
         random_state: int = SEED,
+        log_target: bool = True,
+        early_stopping_rounds: int = 100,
     ) -> None:
+
+        self.log_target = log_target
+        self.early_stopping_rounds = early_stopping_rounds
 
         self.model = CatBoostRegressor(
             loss_function="RMSE",
@@ -50,14 +55,25 @@ class CatBoostModel:
         self,
         X_train: pd.DataFrame,
         y_train: pd.Series,
+        X_valid: pd.DataFrame | None = None,
+        y_valid: pd.Series | None = None,
     ) -> None:
 
         logger.info("Training CatBoost model...")
 
-        self.model.fit(
-            X_train,
-            y_train,
-        )
+        yt = np.log1p(y_train) if self.log_target else y_train
+
+        if X_valid is not None and y_valid is not None:
+            yv = np.log1p(y_valid) if self.log_target else y_valid
+            self.model.fit(
+                X_train,
+                yt,
+                eval_set=(X_valid, yv),
+                early_stopping_rounds=self.early_stopping_rounds,
+                use_best_model=True,
+            )
+        else:
+            self.model.fit(X_train, yt)
 
         logger.info("CatBoost training completed.")
 
@@ -72,9 +88,10 @@ class CatBoostModel:
 
         logger.info("Generating CatBoost predictions...")
 
-        predictions = self.model.predict(X)
+        pred = self.model.predict(X)
+        pred = np.expm1(pred) if self.log_target else pred
 
-        return np.asarray(predictions)
+        return np.asarray(np.clip(pred, 0, None))
 
     # ==========================================================
     # Persistence

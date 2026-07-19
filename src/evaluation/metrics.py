@@ -53,19 +53,76 @@ class RegressionMetrics:
         )
 
     @staticmethod
+    @staticmethod
     def mape(
+        y_true: np.ndarray,
+        y_pred: np.ndarray,
+        epsilon: float = 1e-8,
+    ) -> float:
+        """
+        Mean Absolute Percentage Error.
+
+        Zero (or near-zero) actuals are excluded to avoid
+        division-by-zero blowups.
+        """
+        y_true = np.asarray(y_true, dtype=float)
+        y_pred = np.asarray(y_pred, dtype=float)
+
+        mask = np.abs(y_true) > epsilon
+
+        if not mask.any():
+            return float("nan")
+
+        return float(
+            np.mean(
+                np.abs((y_true[mask] - y_pred[mask]) / y_true[mask])
+            )
+        )
+
+    @staticmethod
+    def smape(
+        y_true: np.ndarray,
+        y_pred: np.ndarray,
+        epsilon: float = 1e-8,
+    ) -> float:
+        """
+        Symmetric Mean Absolute Percentage Error (0..2 scale).
+        """
+        y_true = np.asarray(y_true, dtype=float)
+        y_pred = np.asarray(y_pred, dtype=float)
+
+        denom = np.abs(y_true) + np.abs(y_pred)
+        mask = denom > epsilon
+
+        if not mask.any():
+            return float("nan")
+
+        return float(
+            np.mean(
+                2.0 * np.abs(y_pred[mask] - y_true[mask]) / denom[mask]
+            )
+        )
+
+    @staticmethod
+    def wape(
         y_true: np.ndarray,
         y_pred: np.ndarray,
     ) -> float:
         """
-        Mean Absolute Percentage Error.
+        Weighted Absolute Percentage Error.
+
+        Robust for revenue data with zeros; the standard
+        accuracy metric for demand/revenue forecasting.
         """
-        return float(
-            mean_absolute_percentage_error(
-                y_true,
-                y_pred,
-            )
-        )
+        y_true = np.asarray(y_true, dtype=float)
+        y_pred = np.asarray(y_pred, dtype=float)
+
+        denom = np.sum(np.abs(y_true))
+
+        if denom == 0:
+            return float("nan")
+
+        return float(np.sum(np.abs(y_true - y_pred)) / denom)
 
     @staticmethod
     def r2(
@@ -102,6 +159,14 @@ class RegressionMetrics:
                 y_pred,
             ),
             "mape": cls.mape(
+                y_true,
+                y_pred,
+            ),
+            "smape": cls.smape(
+                y_true,
+                y_pred,
+            ),
+            "wape": cls.wape(
                 y_true,
                 y_pred,
             ),

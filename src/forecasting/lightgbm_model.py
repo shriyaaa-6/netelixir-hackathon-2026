@@ -11,7 +11,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from lightgbm import LGBMRegressor
+from lightgbm import LGBMRegressor, early_stopping, log_evaluation
 
 from src.config.config import MODEL_DIR, SEED
 from src.utils.logger import get_logger
@@ -27,13 +27,18 @@ class LightGBMModel:
     def __init__(
         self,
         *,
-        n_estimators: int = 500,
-        learning_rate: float = 0.05,
+        n_estimators: int = 2000,
+        learning_rate: float = 0.03,
         max_depth: int = -1,
         subsample: float = 0.8,
         colsample_bytree: float = 0.8,
         random_state: int = SEED,
+        log_target: bool = True,
+        early_stopping_rounds: int = 100,
     ) -> None:
+
+        self.log_target = log_target
+        self.early_stopping_rounds = early_stopping_rounds
 
         self.model = LGBMRegressor(
             objective="regression",
@@ -54,14 +59,28 @@ class LightGBMModel:
         self,
         X_train: pd.DataFrame,
         y_train: pd.Series,
+        X_valid: pd.DataFrame | None = None,
+        y_valid: pd.Series | None = None,
     ) -> None:
 
         logger.info("Training LightGBM model...")
 
-        self.model.fit(
-            X_train,
-            y_train,
-        )
+        yt = np.log1p(y_train) if self.log_target else y_train
+
+        if X_valid is not None and y_valid is not None:
+            yv = np.log1p(y_valid) if self.log_target else y_valid
+            self.model.fit(
+                X_train,
+                yt,
+                eval_set=[(X_valid, yv)],
+                eval_metric="rmse",
+                callbacks=[
+                    early_stopping(self.early_stopping_rounds, verbose=False),
+                    log_evaluation(0),
+                ],
+            )
+        else:
+            self.model.fit(X_train, yt)
 
         logger.info("LightGBM training completed.")
 
@@ -76,10 +95,10 @@ class LightGBMModel:
 
         logger.info("Generating LightGBM predictions...")
 
-        predictions = self.model.predict(X)
-        
-        return np.asarray(predictions)
+        pred = self.model.predict(X)
+        pred = np.expm1(pred) if self.log_target else pred
 
+        return np.asarray(np.clip(pred, 0, None))
     # ==========================================================
     # Persistence
     # ==========================================================

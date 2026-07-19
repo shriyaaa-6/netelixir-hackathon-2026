@@ -136,17 +136,18 @@ class DatasetBuilder:
         return df
 
     @staticmethod
+    @staticmethod
     def _build_features(
         df: pd.DataFrame,
     ) -> pd.DataFrame:
         """
         Build feature matrix.
-        """
 
-        return df.drop(
-            columns=list(FEATURE_EXCLUDE_COLUMNS)
-            + [TARGET_COLUMN]
-        )
+        NOTE: 'date' is intentionally retained here so the
+        splitter can perform a chronological, leakage-free
+        split. It is dropped after splitting.
+        """
+        return df.drop(columns=[TARGET_COLUMN])
 
     @staticmethod
     def _build_target(

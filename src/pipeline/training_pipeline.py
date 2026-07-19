@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from re import split
 
 import pandas as pd
 
@@ -164,6 +165,8 @@ class TrainingPipeline:
         self.trainer.fit(
             split.X_train,
             split.y_train,
+            split.X_validation,
+            split.y_validation,
         )
 
         # ---------------------------------------------------------
@@ -175,14 +178,23 @@ class TrainingPipeline:
             split.y_validation,
         )
 
+        # Individual model metrics on the SAME test set as the ensemble
+        test_model_metrics = self.trainer.evaluate(
+            split.X_test,
+            split.y_test,
+        )
+
         # ---------------------------------------------------------
         # Learn Ensemble Weights
         # ---------------------------------------------------------
 
-        self.ensemble.fit(
-            validation_metrics,
-        )
+        # Predictions on validation to train the ensemble weights
+        validation_predictions = self.trainer.predict(split.X_validation)
 
+        self.ensemble.fit(
+            validation_predictions,
+            split.y_validation.values,
+        )
         # ---------------------------------------------------------
         # Test Predictions
         # ---------------------------------------------------------
@@ -227,6 +239,7 @@ class TrainingPipeline:
             json.dump(
                 {
                     "validation": validation_metrics,
+                    "test_models": test_model_metrics,
                     "ensemble": ensemble_metrics,
                 },
                 f,

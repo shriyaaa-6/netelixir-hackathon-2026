@@ -1,12 +1,14 @@
 """
 Weighted Ensemble.
 
-Combine predictions from multiple forecasting models.
+Non-negative weights learned on validation predictions
+via constrained least squares.
 """
 
 from __future__ import annotations
 
 import numpy as np
+from scipy.optimize import nnls
 
 from src.utils.logger import get_logger
 
@@ -14,79 +16,56 @@ logger = get_logger(__name__)
 
 
 class WeightedEnsemble:
-    """
-    Weighted average ensemble using inverse RMSE.
-    """
 
     def __init__(self) -> None:
         self.weights: dict[str, float] = {}
-
-    # ==========================================================
-    # Weight Calculation
-    # ==========================================================
+        self._model_order: list[str] = []
 
     def fit(
         self,
-        metrics: dict[str, dict[str, float]],
+        predictions: dict[str, np.ndarray],
+        y_true: np.ndarray,
     ) -> None:
         """
-        Learn ensemble weights from validation metrics.
-
-        Parameters
-        ----------
-        metrics
-            Example:
-
-            {
-                "xgboost": {"rmse": 560},
-                "lightgbm": {"rmse": 610},
-                "catboost": {"rmse": 640},
-            }
+        Learn non-negative weights that best reconstruct y_true
+        from the stacked model predictions (weights sum to 1).
         """
+        self._model_order = list(predictions.keys())
 
-        inverse_rmse = {
-            model: 1.0 / values["rmse"]
-            for model, values in metrics.items()
-        }
+        P = np.column_stack(
+            [np.asarray(predictions[m], dtype=float) for m in self._model_order]
+        )
+        y = np.asarray(y_true, dtype=float)
 
-        total = sum(inverse_rmse.values())
+        coef, _ = nnls(P, y)
+
+        total = coef.sum()
+        if total == 0:
+            # Fallback: equal weights
+            coef = np.ones_like(coef) / len(coef)
+            total = coef.sum()
+
+        weights = coef / total
 
         self.weights = {
-            model: weight / total
-            for model, weight in inverse_rmse.items()
+            model: float(w)
+            for model, w in zip(self._model_order, weights)
         }
 
-        logger.info(
-            "Ensemble weights: %s",
-            self.weights,
-        )
-
-    # ==========================================================
-    # Prediction
-    # ==========================================================
+        logger.info("Ensemble weights: %s", self.weights)
 
     def predict(
         self,
         predictions: dict[str, np.ndarray],
     ) -> np.ndarray:
-        """
-        Generate weighted ensemble prediction.
-        """
 
         if not self.weights:
-            raise RuntimeError(
-                "Ensemble has not been fitted."
-            )
+            raise RuntimeError("Ensemble has not been fitted.")
 
         ensemble = np.zeros_like(
-            next(iter(predictions.values())),
-            dtype=float,
+            next(iter(predictions.values())), dtype=float
         )
-
-        for model, prediction in predictions.items():
-
-            ensemble += (
-                self.weights[model] * prediction
-            )
+        for model, weight in self.weights.items():
+            ensemble += weight * np.asarray(predictions[model], dtype=float)
 
         return ensemble

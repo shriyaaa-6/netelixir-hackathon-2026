@@ -24,17 +24,10 @@ class XGBoostModel:
     XGBoost regression model wrapper.
     """
 
-    def __init__(
-        self,
-        *,
-        n_estimators: int = 500,
-        learning_rate: float = 0.05,
-        max_depth: int = 6,
-        subsample: float = 0.8,
-        colsample_bytree: float = 0.8,
-        random_state: int = SEED,
-    ) -> None:
-
+    def __init__(self, *, n_estimators=2000, learning_rate=0.03,
+             max_depth=6, subsample=0.8, colsample_bytree=0.8,
+             random_state=SEED, log_target=True) -> None:
+        self.log_target = log_target
         self.model = XGBRegressor(
             objective="reg:squarederror",
             n_estimators=n_estimators,
@@ -43,6 +36,8 @@ class XGBoostModel:
             subsample=subsample,
             colsample_bytree=colsample_bytree,
             random_state=random_state,
+            early_stopping_rounds=100,
+            eval_metric="rmse",
             n_jobs=-1,
         )
 
@@ -50,43 +45,21 @@ class XGBoostModel:
     # Training
     # ==========================================================
 
-    def fit(
-        self,
-        X_train: pd.DataFrame,
-        y_train: pd.Series,
-    ) -> None:
-        """
-        Train the XGBoost model.
-        """
-
-        logger.info("Training XGBoost model...")
-
-        self.model.fit(
-            X_train,
-            y_train,
-        )
-
-        logger.info("XGBoost training completed.")
+    def fit(self, X_train, y_train, X_valid=None, y_valid=None):
+        yt = np.log1p(y_train) if self.log_target else y_train
+        eval_set = None
+        if X_valid is not None:
+            yv = np.log1p(y_valid) if self.log_target else y_valid
+            eval_set = [(X_valid, yv)]
+        self.model.fit(X_train, yt, eval_set=eval_set, verbose=False)
 
     # ==========================================================
     # Prediction
     # ==========================================================
 
-    def predict(
-        self,
-        X: pd.DataFrame,
-    ) -> np.ndarray:
-        """
-        Predict using trained model.
-        """
-
-        logger.info(
-            "Generating XGBoost predictions..."
-        )
-
-        predictions = self.model.predict(X)
-
-        return np.asarray(predictions)
+    def predict(self, X):
+        pred = self.model.predict(X)
+        return np.expm1(pred) if self.log_target else np.asarray(pred)
 
     # ==========================================================
     # Persistence

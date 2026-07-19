@@ -41,6 +41,8 @@ class ModelTrainer:
         self,
         X_train: pd.DataFrame,
         y_train: pd.Series,
+        X_valid: pd.DataFrame | None = None,
+        y_valid: pd.Series | None = None,
     ) -> None:
         """
         Train all registered models.
@@ -49,12 +51,13 @@ class ModelTrainer:
         logger.info("Training %d models...", len(self.models))
 
         for name, model in self.models.items():
-
             logger.info("Training %s...", name)
 
             model.fit(
                 X_train,
                 y_train,
+                X_valid,
+                y_valid,
             )
 
         logger.info("Model training complete.")
