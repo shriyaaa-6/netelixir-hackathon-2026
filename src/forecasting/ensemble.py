@@ -10,6 +10,10 @@ import numpy as np
 
 from src.utils.logger import get_logger
 
+import json
+
+from pathlib import Path
+
 logger = get_logger(__name__)
 
 
@@ -90,3 +94,13 @@ class WeightedEnsemble:
             )
 
         return ensemble
+
+    def load_weights(self, path: Path) -> None:
+        """
+        Load ensemble weights from disk.
+        """
+
+        with open(path, "r") as f:
+            self.weights = json.load(f)
+
+        logger.info("Loaded ensemble weights from %s", path)

@@ -7,6 +7,9 @@ End-to-end orchestration of the forecasting workflow.
 from __future__ import annotations
 
 import json
+
+import joblib
+
 from pathlib import Path
 
 import pandas as pd
@@ -26,7 +29,7 @@ from src.forecasting.ensemble import WeightedEnsemble
 
 from src.evaluation.metrics import RegressionMetrics
 
-from src.config.config import OUTPUT_DIR
+from src.config.config import OUTPUT_DIR, MODEL_DIR
 
 from src.utils.logger import get_logger
 
@@ -208,41 +211,57 @@ class TrainingPipeline:
         # Save Models
         # ---------------------------------------------------------
 
-        self.trainer.save_models()
+        # self.trainer.save_models()
 
-        # ---------------------------------------------------------
-        # Save Metrics
-        # ---------------------------------------------------------
+        # # ---------------------------------------------------------
+        # # Save Metrics
+        # # ---------------------------------------------------------
 
-        OUTPUT_DIR.mkdir(
+        # OUTPUT_DIR.mkdir(
+        #     parents=True,
+        #     exist_ok=True,
+        # )
+
+        # with open(
+        #     OUTPUT_DIR / "metrics.json",
+        #     "w",
+        # ) as f:
+
+        #     json.dump(
+        #         {
+        #             "validation": validation_metrics,
+        #             "ensemble": ensemble_metrics,
+        #         },
+        #         f,
+        #         indent=4,
+        #     )
+
+        # MODEL_DIR.mkdir(
+        #     parents=True,
+        #     exist_ok=True,
+        # )
+
+        # with open(
+        #     MODEL_DIR / "ensemble_weights.json",
+        #     "w",
+        # ) as f:
+
+        bundle = {
+            "xgboost": self.trainer.models["xgboost"],
+            "lightgbm": self.trainer.models["lightgbm"],
+            "catboost": self.trainer.models["catboost"],
+            "weights": self.ensemble.weights,
+        }
+
+        MODEL_DIR.mkdir(
             parents=True,
             exist_ok=True,
         )
 
-        with open(
-            OUTPUT_DIR / "metrics.json",
-            "w",
-        ) as f:
-
-            json.dump(
-                {
-                    "validation": validation_metrics,
-                    "ensemble": ensemble_metrics,
-                },
-                f,
-                indent=4,
-            )
-
-        with open(
-            OUTPUT_DIR / "ensemble_weights.json",
-            "w",
-        ) as f:
-
-            json.dump(
-                self.ensemble.weights,
-                f,
-                indent=4,
-            )
+        joblib.dump(
+            bundle,
+            MODEL_DIR / "model.pkl",
+        )
 
         pd.DataFrame(
             {

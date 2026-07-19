@@ -123,3 +123,42 @@ class ModelTrainer:
           name: RegressionMetrics.evaluate(y, pred)
           for name, pred in predictions.items()
       }
+    
+    # def load_models(self) -> None:
+    #   """
+    #   Load all trained models.
+    #   """
+
+    #   logger.info("Loading trained models...")
+
+    #   self.models["xgboost"] = XGBoostModel.load(
+    #       Path("models") / "xgboost.pkl"
+    #   )
+
+    #   self.models["lightgbm"] = LightGBMModel.load(
+    #       Path("models") / "lightgbm.pkl"
+    #   )
+
+    #   self.models["catboost"] = CatBoostModel.load(
+    #       Path("models") / "catboost.pkl"
+    #   )
+
+    #   logger.info("All trained models loaded.")
+
+    def load_models(self, model_dir: Path) -> None:
+
+        logger.info("Loading trained models...")
+
+        self.models["xgboost"] = XGBoostModel.load(
+            model_dir / "xgboost.pkl"
+        )
+
+        self.models["lightgbm"] = LightGBMModel.load(
+            model_dir / "lightgbm.pkl"
+        )
+
+        self.models["catboost"] = CatBoostModel.load(
+            model_dir / "catboost.pkl"
+        )
+
+        logger.info("All trained models loaded.")
