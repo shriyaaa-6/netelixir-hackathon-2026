@@ -20,6 +20,7 @@ MODEL_DIR = PROJECT_ROOT / "models"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 LOG_DIR = PROJECT_ROOT / "logs"
 DEBUG_DIR = PROJECT_ROOT / "debug"
+PICKLE_DIR = PROJECT_ROOT / "pickle"
 
 # Automatically create required directories
 for directory in (
@@ -28,6 +29,7 @@ for directory in (
     OUTPUT_DIR,
     LOG_DIR,
     DEBUG_DIR,
+    PICKLE_DIR,
 ):
     directory.mkdir(parents=True, exist_ok=True)
 

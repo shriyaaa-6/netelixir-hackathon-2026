@@ -11,6 +11,9 @@ from pathlib import Path
 from re import split
 
 import pandas as pd
+import pickle
+import numpy as np
+from src.config.config import OUTPUT_DIR, PICKLE_DIR
 
 from src.data.loader import DataLoader
 from src.data.mapper import DataMapper
@@ -221,6 +224,32 @@ class TrainingPipeline:
         # ---------------------------------------------------------
 
         self.trainer.save_models()
+
+        # ---------------------------------------------------------
+        # Save Deployable Bundle (pickle/model.pkl)
+        # ---------------------------------------------------------
+
+        # Probabilistic interval ratios from validation residuals
+        val_ensemble_pred = self.ensemble.predict(validation_predictions)
+        val_ensemble_pred = np.clip(val_ensemble_pred, 1e-6, None)
+        ratios = split.y_validation.values / val_ensemble_pred
+
+        interval_ratios = {
+            "lower": float(np.quantile(ratios, 0.10)),
+            "upper": float(np.quantile(ratios, 0.90)),
+        }
+
+        bundle = {
+            "models": self.trainer.models,          # wrapper objects (carry log_target + predict logic)
+            "ensemble": self.ensemble,              # WeightedEnsemble with fitted weights
+            "feature_columns": list(split.X_train.columns),
+            "interval_ratios": interval_ratios,
+        }
+
+        with open(PICKLE_DIR / "model.pkl", "wb") as f:
+            pickle.dump(bundle, f)
+
+        logger.info("Saved deployable bundle to %s", PICKLE_DIR / "model.pkl")
 
         # ---------------------------------------------------------
         # Save Metrics
