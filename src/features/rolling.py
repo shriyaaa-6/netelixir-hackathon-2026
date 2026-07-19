@@ -85,7 +85,7 @@ class RollingFeatureEngineer:
         """
 
         return df.sort_values(
-            GROUP_COLUMNS + [TIME_COLUMN]
+            by=list(GROUP_COLUMNS) + [TIME_COLUMN]
         )
 
     @staticmethod
@@ -98,7 +98,7 @@ class RollingFeatureEngineer:
         """
 
         grouped = df.groupby(
-            GROUP_COLUMNS,
+            by=list(GROUP_COLUMNS),
             sort=False,
         )
 

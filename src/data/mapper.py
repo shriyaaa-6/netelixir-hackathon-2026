@@ -23,7 +23,7 @@ from __future__ import annotations
 from typing import Dict
 
 import pandas as pd
-from scipy import datasets
+# from scipy import datasets
 
 from src.config.config import (
     NUMERIC_COLUMNS,

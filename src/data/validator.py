@@ -197,12 +197,10 @@ class DataValidator:
         for column in NUMERIC_COLUMNS:
 
             invalid = int(
-                invalid = int(
-                    df[column]
-                    .dropna()
-                    .lt(0)
-                    .sum()
-                )
+                df[column]
+                .dropna()
+                .lt(0)
+                .sum()
             )
 
             if invalid > 0:

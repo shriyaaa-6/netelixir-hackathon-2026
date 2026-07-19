@@ -85,7 +85,7 @@ class LagFeatureEngineer:
         """
 
         return df.sort_values(
-            GROUP_COLUMNS + ["TIME_COLUMN"],
+            by=list(GROUP_COLUMNS) + [TIME_COLUMN]
         )
 
     @staticmethod
@@ -110,7 +110,7 @@ class LagFeatureEngineer:
             )
 
         grouped = df.groupby(
-            GROUP_COLUMNS,
+            by=list(GROUP_COLUMNS),
             sort=False,
         )
 

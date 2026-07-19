@@ -253,9 +253,7 @@ class DataCleaner:
 
         return (
             df.sort_values(
-                by=SORT_COLUMNS
+                by=list(SORT_COLUMNS)
             )
-            .reset_index(
-                drop=True
-            )
+            .reset_index(drop=True)
         )

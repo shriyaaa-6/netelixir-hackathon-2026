@@ -104,7 +104,7 @@ class MetricsFeatureEngineer:
         Cost Per Click.
         """
 
-        df["ctr"] = (
+        df["cpc"] = (
     df["clicks"]
     .div(df["impressions"].replace(0, np.nan))
     .fillna(0.0)
